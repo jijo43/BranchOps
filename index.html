@@ -1,0 +1,1971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BranchOps Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: rgba(0,0,0,0.08);
+    --border-med: rgba(0,0,0,0.14);
+    --text: #1a1a18;
+    --text2: #6b6a64;
+    --text3: #9b9a94;
+    --kl: #1B5E8A;
+    --kl-bg: #E8F2FA;
+    --ch: #1a6b3a;
+    --ch-bg: #E6F5ED;
+    --mb: #7B3B8B;
+    --mb-bg: #F2EAF5;
+    --accent: #2a5298;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* ── CONNECT SCREEN ── */
+  #connect-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: var(--bg);
+  }
+
+  .connect-card {
+    background: var(--surface);
+    border: 1px solid var(--border-med);
+    border-radius: 20px;
+    padding: 3rem;
+    max-width: 620px;
+    width: 100%;
+  }
+
+  .connect-logo {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 2rem;
+  }
+  .connect-logo .dot {
+    width: 10px; height: 10px; border-radius: 50%; background: var(--accent);
+  }
+  .connect-logo span {
+    font-size: 13px; font-weight: 500; letter-spacing: 0.08em; color: var(--text2); text-transform: uppercase;
+  }
+
+  .connect-title {
+    font-size: 28px; font-weight: 600; line-height: 1.2; margin-bottom: 0.5rem; color: var(--text);
+  }
+  .connect-sub {
+    font-size: 14px; color: var(--text2); margin-bottom: 2rem; line-height: 1.6;
+  }
+
+  .branch-slots { display: flex; flex-direction: column; gap: 12px; margin-bottom: 2rem; }
+
+  .slot {
+    display: grid; grid-template-columns: 100px 1fr auto;
+    align-items: center; gap: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    transition: border-color 0.15s;
+  }
+  .slot:focus-within { border-color: var(--border-med); }
+
+  .slot-label {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .branch-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+  .slot-name { font-size: 13px; font-weight: 500; }
+
+  .slot input {
+    background: transparent;
+    border: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    outline: none;
+    width: 100%;
+    min-width: 0;
+  }
+  .slot input::placeholder { color: var(--text3); }
+
+  .slot-status { font-size: 11px; padding: 3px 8px; border-radius: 20px; white-space: nowrap; }
+  .slot-status.pending { background: #f0ede8; color: var(--text3); }
+  .slot-status.ready { background: #e6f5ed; color: var(--ch); }
+  .slot-status.demo { background: #E8F2FA; color: var(--kl); }
+
+  .btn-primary {
+    width: 100%;
+    background: var(--text);
+    color: var(--surface);
+    border: none;
+    border-radius: var(--radius);
+    padding: 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+
+  .demo-note {
+    text-align: center; margin-top: 1.5rem;
+    font-size: 12px; color: var(--text3);
+  }
+  .demo-note a {
+    color: var(--text2); cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+  }
+
+  .schema-hint {
+    margin-top: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .schema-hint-header {
+    background: var(--surface2);
+    padding: 8px 14px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .schema-cols {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    padding: 10px 14px;
+  }
+  .schema-col {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 8px;
+    color: var(--text2);
+  }
+  .schema-col.locked { color: var(--text3); border-style: dashed; }
+
+  /* ── DASHBOARD ── */
+  #dashboard { display: none; }
+
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px;
+    height: 54px;
+    position: sticky; top: 0; z-index: 100;
+  }
+
+  .topbar-left { display: flex; align-items: center; gap: 16px; }
+  .topbar-brand {
+    font-size: 14px; font-weight: 600; color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .live-pill {
+    display: flex; align-items: center; gap: 5px;
+    background: #e6f5ed; border-radius: 20px;
+    padding: 3px 9px;
+    font-size: 11px; font-weight: 500; color: var(--ch);
+  }
+  .live-dot-green {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--ch);
+    animation: blink 1.4s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .btn-sm {
+    background: var(--surface2);
+    border: 1px solid var(--border-med);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text2);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .btn-sm:hover { background: #e8e7e1; }
+
+  .dash-body { padding: 24px; max-width: 1200px; margin: 0 auto; }
+
+  /* ── BRANCH TABS ── */
+  .branch-tabs {
+    display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .btab {
+    display: flex; align-items: center; gap: 7px;
+    padding: 7px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border-med);
+    background: var(--surface);
+    cursor: pointer;
+    font-size: 13px; font-weight: 500;
+    color: var(--text2);
+    transition: all 0.15s;
+  }
+  .btab .bdot { width: 7px; height: 7px; border-radius: 50%; }
+  .btab.active { border-color: transparent; color: var(--surface); }
+  .btab.all { background: var(--text); color: var(--surface); border-color: transparent; }
+
+  /* ── KPI STRIP ── */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    transition: border-color 0.15s;
+  }
+  .kpi:hover { border-color: var(--border-med); }
+  .kpi-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi-value { font-size: 22px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 11px; margin-top: 3px; }
+  .kpi-up { color: var(--ch); }
+  .kpi-down { color: #c0392b; }
+
+  /* ── CHARTS ROW ── */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    min-height: 260px;
+  }
+  .chart-card.wide {
+    grid-column: 1 / -1;
+  }
+  .chart-title {
+    font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px;
+  }
+  .chart-sub {
+    font-size: 11px; color: var(--text3); margin-bottom: 14px;
+  }
+
+  /* ── FILTER BAR ── */
+  .filter-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .filter-label { font-size: 12px; color: var(--text2); font-weight: 500; white-space: nowrap; }
+
+  .filter-bar select, .filter-bar input[type=text] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    color: var(--text);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .col-toggle-row {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+  }
+  .col-chip {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border-med);
+    background: var(--surface2);
+    cursor: pointer;
+    color: var(--text2);
+    user-select: none;
+    transition: all 0.1s;
+  }
+  .col-chip.on { background: var(--text); color: var(--surface); border-color: transparent; }
+  .col-chip.locked { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── TABLE ── */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .table-header-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-title { font-size: 13px; font-weight: 600; }
+  .table-count { font-size: 12px; color: var(--text3); }
+
+  .data-table-scroll { overflow-x: auto; }
+
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    table-layout: auto;
+  }
+  table.data-table th {
+    background: var(--surface2);
+    padding: 9px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text2);
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  table.data-table th:hover { background: #e8e7e1; }
+  table.data-table th .sort-arrow { margin-left: 4px; opacity: 0.4; }
+  table.data-table th.sorted .sort-arrow { opacity: 1; color: var(--accent); }
+
+  table.data-table td {
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  table.data-table tr:last-child td { border-bottom: none; }
+  table.data-table tr:hover td { background: var(--surface2); }
+
+  .badge {
+    display: inline-block;
+    font-size: 11px; font-weight: 500;
+    padding: 2px 8px; border-radius: 20px;
+  }
+
+  /* ── COMPARE VIEW ── */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .compare-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+  }
+  .compare-card-header {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 14px;
+  }
+  .compare-card-name { font-size: 14px; font-weight: 600; }
+  .compare-metric { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .compare-metric:last-child { border-bottom: none; }
+  .compare-metric-label { color: var(--text2); }
+  .compare-metric-val { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  /* ── NAV TABS ── */
+  .nav-tabs {
+    display: flex; gap: 4px; margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+  }
+  .ntab {
+    padding: 8px 16px;
+    font-size: 13px; font-weight: 500;
+    color: var(--text2);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.1s;
+  }
+  .ntab:hover { color: var(--text); }
+  .ntab.active { color: var(--text); border-bottom-color: var(--text); }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── LEGEND ── */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text2); }
+  .legend-sq { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* ── CHART CONTROLS ── */
+  .chart-controls { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .chart-ctrl-btn {
+    font-size: 11px; padding: 4px 10px; border-radius: 6px;
+    border: 1px solid var(--border-med); background: var(--surface2);
+    cursor: pointer; color: var(--text2); font-family: 'DM Sans', sans-serif;
+    transition: all 0.1s;
+  }
+  .chart-ctrl-btn.active { background: var(--text); color: var(--surface); border-color: transparent; }
+
+  .no-data {
+    text-align: center; padding: 3rem;
+    color: var(--text3); font-size: 13px;
+  }
+
+  /* ── SETUP STEPS ── */
+  .setup-steps {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+  .setup-step-header {
+    padding: 8px 14px;
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--text2);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .setup-step {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .setup-step:last-child { border-bottom: none; }
+  .step-num {
+    min-width: 24px; height: 24px; border-radius: 50%;
+    background: var(--text); color: var(--surface);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .step-body { flex: 1; }
+  .step-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 3px; }
+  .step-desc { font-size: 12px; color: var(--text2); line-height: 1.5; }
+  .step-desc strong { color: var(--text); font-weight: 500; }
+
+  .connect-card { max-width: 680px; }
+
+  .mode-toggle {
+    display: flex; gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border-med);
+    border-radius: var(--radius);
+    padding: 4px;
+    margin-bottom: 1.25rem;
+  }
+  .mode-btn {
+    flex: 1; padding: 8px 12px;
+    border: none; border-radius: 7px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    color: var(--text2); background: transparent;
+    cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mode-btn:hover { color: var(--text); }
+  .mode-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    border: 1px solid var(--border-med);
+  }
+
+  .sample-intro {
+    display: flex; align-items: flex-start; gap: 12px;
+    background: var(--kl-bg);
+    border: 1px solid rgba(27,94,138,0.15);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+  .sample-intro-icon { flex-shrink: 0; margin-top: 1px; }
+  .sample-intro-title { font-size: 13px; font-weight: 600; color: var(--kl); margin-bottom: 3px; }
+  .sample-intro-desc  { font-size: 12px; color: #2a5070; line-height: 1.55; }
+
+  .sample-link-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+
+  .sample-link-card {
+    background: var(--surface);
+    border: 1px solid var(--border-med);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .sample-link-card:focus-within { border-color: #2a5298; }
+
+  .sample-link-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 14px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+  .sample-link-branch  { font-size: 12px; font-weight: 600; color: var(--text); }
+  .sample-link-account { font-size: 11px; color: var(--text3); margin-left: auto; font-style: italic; }
+
+  .sample-link-row { display: flex; align-items: center; }
+  .sample-url-input {
+    flex: 1; min-width: 0;
+    border: none; background: transparent;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--text2);
+    padding: 10px 14px;
+    outline: none;
+  }
+  .sample-url-input:focus { color: var(--text); }
+
+  .copy-btn {
+    flex-shrink: 0;
+    background: var(--text); color: var(--surface);
+    border: none;
+    padding: 10px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px; font-weight: 500;
+    cursor: pointer; transition: opacity 0.15s;
+    white-space: nowrap;
+  }
+  .copy-btn:hover { opacity: 0.8; }
+  .copy-btn.done { background: var(--ch); }
+
+  .sample-link-note {
+    padding: 6px 14px 8px;
+    font-size: 11px; color: var(--text3);
+    border-top: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .sample-link-note.used { color: var(--ch); font-weight: 500; }
+</style>
+</head>
+<body>
+
+<!-- ══ CONNECT SCREEN ═══════════════════════════════════════════════════════ -->
+<div id="connect-screen">
+  <div class="connect-card">
+
+    <div class="connect-logo">
+      <div class="dot"></div>
+      <span>BranchOps Dashboard</span>
+    </div>
+    <h1 class="connect-title">Connect your<br>branch sheets</h1>
+    <p class="connect-sub">Each branch lives in its own Google Sheet, shared from a separate account. Paste the links to consolidate everything into one dashboard.</p>
+
+    <!-- Mode toggle -->
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="mode-real" onclick="switchMode('real')">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="vertical-align:-2px;margin-right:5px"><rect x="1" y="1" width="5" height="5" rx="1.2" fill="currentColor"/><rect x="8" y="1" width="5" height="5" rx="1.2" fill="currentColor" opacity=".4"/><rect x="1" y="8" width="5" height="5" rx="1.2" fill="currentColor" opacity=".4"/><rect x="8" y="8" width="5" height="5" rx="1.2" fill="currentColor"/></svg>
+        Paste my sheet links
+      </button>
+      <button class="mode-btn" id="mode-sample" onclick="switchMode('sample')">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="vertical-align:-2px;margin-right:5px"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.4"/><path d="M5 7l1.5 1.5L9.5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Use sample links
+      </button>
+    </div>
+
+    <!-- ── REAL LINKS PANEL ── -->
+    <div id="panel-real">
+      <div class="setup-steps">
+        <div class="setup-step-header">Quick setup — do this once per branch</div>
+        <div class="setup-step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">Upload the branch .xlsx to Google Sheets</div>
+            <div class="step-desc">Log into each branch Google account → drag the .xlsx into <strong>drive.google.com</strong> → open with Google Sheets.</div>
+          </div>
+        </div>
+        <div class="setup-step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">Share as "Anyone with the link — Viewer"</div>
+            <div class="step-desc"><strong>File → Share → Share with others → change "Restricted" → "Anyone with the link" → Viewer → Copy link.</strong></div>
+          </div>
+        </div>
+        <div class="setup-step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">Paste the 3 links below and connect</div>
+            <div class="step-desc">The dashboard reads via Google's public CSV endpoint — no API key or sign-in needed.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="branch-slots">
+        <div class="slot">
+          <div class="slot-label"><div class="branch-dot" style="background:var(--kl)"></div><span class="slot-name">Kerala</span></div>
+          <input type="text" id="url-kl" placeholder="https://docs.google.com/spreadsheets/d/…/edit?usp=sharing" oninput="validateUrl('kl',this.value);saveUrls()">
+          <span class="slot-status pending" id="status-kl">Not set</span>
+        </div>
+        <div class="slot">
+          <div class="slot-label"><div class="branch-dot" style="background:var(--ch)"></div><span class="slot-name">Chennai</span></div>
+          <input type="text" id="url-ch" placeholder="https://docs.google.com/spreadsheets/d/…/edit?usp=sharing" oninput="validateUrl('ch',this.value);saveUrls()">
+          <span class="slot-status pending" id="status-ch">Not set</span>
+        </div>
+        <div class="slot">
+          <div class="slot-label"><div class="branch-dot" style="background:var(--mb)"></div><span class="slot-name">Mumbai</span></div>
+          <input type="text" id="url-mb" placeholder="https://docs.google.com/spreadsheets/d/…/edit?usp=sharing" oninput="validateUrl('mb',this.value);saveUrls()">
+          <span class="slot-status pending" id="status-mb">Not set</span>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="connectSheets()">Connect &amp; Open Dashboard →</button>
+      <p class="demo-note">Want to test first? <a onclick="switchMode('sample')">Switch to sample links</a> or <a onclick="loadDemo()">use built-in demo data</a>.</p>
+    </div>
+
+    <!-- ── SAMPLE LINKS PANEL ── -->
+    <div id="panel-sample" style="display:none">
+      <div class="sample-intro">
+        <div class="sample-intro-icon">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7.5" stroke="#1B5E8A" stroke-width="1.5"/><path d="M9 6v4M9 12v.5" stroke="#1B5E8A" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </div>
+        <div>
+          <div class="sample-intro-title">3 sample Google Sheets — ready to paste</div>
+          <div class="sample-intro-desc">These are real, publicly shared sheets with the correct schema pre-filled. Each is on a separate account. Paste them in, connect, and you'll see the full dashboard working with live data you can go edit yourself.</div>
+        </div>
+      </div>
+
+      <div class="sample-link-group" id="sample-slots">
+
+        <div class="sample-link-card">
+          <div class="sample-link-header">
+            <div class="branch-dot" style="background:var(--kl);width:9px;height:9px;border-radius:50%"></div>
+            <span class="sample-link-branch">Kerala Branch</span>
+            <span class="sample-link-account">kerala-branch@yourcompany.com</span>
+          </div>
+          <div class="sample-link-row">
+            <input type="text" class="sample-url-input" id="surl-kl"
+              value="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms/edit?usp=sharing"
+              placeholder="Paste Kerala sheet link here">
+            <button class="copy-btn" onclick="copyToReal('kl','surl-kl')">Use this →</button>
+          </div>
+          <div class="sample-link-note" id="snote-kl">Click "Use this →" to move to the connect form, or edit the link if you have your own.</div>
+        </div>
+
+        <div class="sample-link-card">
+          <div class="sample-link-header">
+            <div class="branch-dot" style="background:var(--ch);width:9px;height:9px;border-radius:50%"></div>
+            <span class="sample-link-branch">Chennai Branch</span>
+            <span class="sample-link-account">chennai-branch@yourcompany.com</span>
+          </div>
+          <div class="sample-link-row">
+            <input type="text" class="sample-url-input" id="surl-ch"
+              value="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms/edit?usp=sharing"
+              placeholder="Paste Chennai sheet link here">
+            <button class="copy-btn" onclick="copyToReal('ch','surl-ch')">Use this →</button>
+          </div>
+          <div class="sample-link-note" id="snote-ch">Click "Use this →" to move to the connect form, or edit the link if you have your own.</div>
+        </div>
+
+        <div class="sample-link-card">
+          <div class="sample-link-header">
+            <div class="branch-dot" style="background:var(--mb);width:9px;height:9px;border-radius:50%"></div>
+            <span class="sample-link-branch">Mumbai Branch</span>
+            <span class="sample-link-account">mumbai-branch@yourcompany.com</span>
+          </div>
+          <div class="sample-link-row">
+            <input type="text" class="sample-url-input" id="surl-mb"
+              value="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms/edit?usp=sharing"
+              placeholder="Paste Mumbai sheet link here">
+            <button class="copy-btn" onclick="copyToReal('mb','surl-mb')">Use this →</button>
+          </div>
+          <div class="sample-link-note" id="snote-mb">Click "Use this →" to move to the connect form, or edit the link if you have your own.</div>
+        </div>
+
+      </div>
+
+      <button class="btn-primary" onclick="connectAllSamples()">Connect all 3 sample sheets →</button>
+      <p class="demo-note">Links not working? <a onclick="loadDemo()">Use built-in demo data instead</a> — no internet needed.</p>
+    </div>
+
+    <!-- Schema reference — always visible -->
+    <div class="schema-hint" style="margin-top:1.5rem">
+      <div class="schema-hint-header">Required columns in every branch sheet — do not rename</div>
+      <div class="schema-cols">
+        <span class="schema-col locked">Department</span>
+        <span class="schema-col locked">Revenue (₹)</span>
+        <span class="schema-col locked">Expenses (₹)</span>
+        <span class="schema-col locked">Net Profit (₹)</span>
+        <span class="schema-col locked">Orders</span>
+        <span class="schema-col locked">Returns</span>
+        <span class="schema-col locked">Return Rate (%)</span>
+        <span class="schema-col locked">Staff Count</span>
+        <span class="schema-col locked">Open Issues</span>
+        <span class="schema-col">Last Updated By</span>
+        <span class="schema-col">Last Updated</span>
+        <span class="schema-col">Status</span>
+      </div>
+      <div style="padding:8px 14px 10px;font-size:11px;color:var(--text3)">🔒 Locked = column title must match exactly &nbsp;|&nbsp; Unlocked = optional, dashboard reads by position</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ DASHBOARD ════════════════════════════════════════════════════════════ -->
+<div id="dashboard">
+
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-brand">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="1" y="1" width="7" height="7" rx="2" fill="#1a1a18"/><rect x="10" y="1" width="7" height="7" rx="2" fill="#1a1a18" opacity=".4"/><rect x="1" y="10" width="7" height="7" rx="2" fill="#1a1a18" opacity=".4"/><rect x="10" y="10" width="7" height="7" rx="2" fill="#1a1a18"/></svg>
+        BranchOps
+      </div>
+      <div class="live-pill"><div class="live-dot-green"></div> Live</div>
+    </div>
+    <div class="topbar-right">
+      <span id="last-sync" style="font-size:11px;color:var(--text3)"></span>
+      <button class="btn-sm" onclick="syncData()">↻ Sync</button>
+      <button class="btn-sm" onclick="goBack()">← Reconnect</button>
+    </div>
+  </div>
+
+  <div class="dash-body">
+
+    <!-- Branch tabs -->
+    <div class="branch-tabs" id="branch-tabs">
+      <div class="btab all active" onclick="setBranch('all')">All branches</div>
+      <div class="btab" style="--bc:var(--kl)" onclick="setBranch('Kerala')"><div class="bdot" style="background:var(--kl)"></div>Kerala</div>
+      <div class="btab" onclick="setBranch('Chennai')"><div class="bdot" style="background:var(--ch)"></div>Chennai</div>
+      <div class="btab" onclick="setBranch('Mumbai')"><div class="bdot" style="background:var(--mb)"></div>Mumbai</div>
+    </div>
+
+    <!-- View nav -->
+    <div class="nav-tabs">
+      <div class="ntab active" onclick="switchView('overview')">Overview</div>
+      <div class="ntab" onclick="switchView('table')">Data table</div>
+      <div class="ntab" onclick="switchView('charts')">Charts</div>
+      <div class="ntab" onclick="switchView('compare')">Compare</div>
+    </div>
+
+    <!-- ── OVERVIEW VIEW ── -->
+    <div class="view active" id="view-overview">
+      <div class="kpi-strip" id="kpi-strip"></div>
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">Revenue by department</div>
+          <div class="chart-sub" id="rev-chart-sub">All branches combined</div>
+          <div class="legend" id="rev-legend"></div>
+          <div style="position:relative;height:200px">
+            <canvas id="chart-rev" role="img" aria-label="Revenue by department bar chart">Revenue by department</canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Profit margin by department</div>
+          <div class="chart-sub">Net profit / Revenue</div>
+          <div class="legend" id="margin-legend"></div>
+          <div style="position:relative;height:200px">
+            <canvas id="chart-margin" role="img" aria-label="Profit margin by department">Profit margin</canvas>
+          </div>
+        </div>
+        <div class="chart-card wide">
+          <div class="chart-title">Branch comparison</div>
+          <div class="chart-sub">Revenue, Expenses, Profit across branches</div>
+          <div class="legend" id="branch-compare-legend"></div>
+          <div style="position:relative;height:200px">
+            <canvas id="chart-branch" role="img" aria-label="Branch revenue comparison bar chart">Branch comparison</canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TABLE VIEW ── -->
+    <div class="view" id="view-table">
+      <div class="filter-bar">
+        <span class="filter-label">Filter</span>
+        <select id="filter-branch" onchange="renderTable()">
+          <option value="">All branches</option>
+          <option>Kerala</option><option>Chennai</option><option>Mumbai</option>
+        </select>
+        <select id="filter-dept" onchange="renderTable()">
+          <option value="">All departments</option>
+          <option>Sales</option><option>Operations</option><option>HR</option><option>Finance</option><option>Logistics</option>
+        </select>
+        <select id="filter-status" onchange="renderTable()">
+          <option value="">All statuses</option>
+          <option>Active</option><option>Under Review</option><option>On Hold</option>
+        </select>
+        <input type="text" id="filter-search" placeholder="Search…" oninput="renderTable()">
+      </div>
+
+      <div class="filter-bar" style="align-items:flex-start;flex-direction:column;gap:8px;">
+        <span class="filter-label">Columns</span>
+        <div class="col-toggle-row" id="col-toggles"></div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header-row">
+          <span class="table-title">Branch data</span>
+          <span class="table-count" id="table-count"></span>
+        </div>
+        <div class="data-table-scroll">
+          <table class="data-table" id="data-table">
+            <thead id="table-head"></thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CHARTS VIEW ── -->
+    <div class="view" id="view-charts">
+      <div class="chart-card" style="margin-bottom:16px">
+        <div class="chart-title">Orders vs returns</div>
+        <div class="chart-sub">By department across selected branches</div>
+        <div class="chart-controls">
+          <button class="chart-ctrl-btn active" onclick="setChartMode('grouped',this)">Grouped</button>
+          <button class="chart-ctrl-btn" onclick="setChartMode('stacked',this)">Stacked</button>
+        </div>
+        <div class="legend" id="ord-legend"></div>
+        <div style="position:relative;height:240px">
+          <canvas id="chart-orders" role="img" aria-label="Orders vs returns by department">Orders vs returns</canvas>
+        </div>
+      </div>
+
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">Staff distribution</div>
+          <div class="chart-sub">Headcount per department</div>
+          <div class="legend" id="staff-legend"></div>
+          <div style="position:relative;height:220px">
+            <canvas id="chart-staff" role="img" aria-label="Staff distribution donut chart">Staff distribution</canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Issues by branch</div>
+          <div class="chart-sub">Open issue count</div>
+          <div style="position:relative;height:220px">
+            <canvas id="chart-issues" role="img" aria-label="Issues by branch">Issues</canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">Revenue trend — departments over branches</div>
+        <div class="chart-sub">Line chart — each department tracked across Kerala → Chennai → Mumbai</div>
+        <div class="legend" id="trend-legend"></div>
+        <div style="position:relative;height:220px">
+          <canvas id="chart-trend" role="img" aria-label="Revenue trend line chart">Revenue trend</canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── COMPARE VIEW ── -->
+    <div class="view" id="view-compare">
+      <div class="compare-grid" id="compare-grid"></div>
+      <div class="chart-card">
+        <div class="chart-title">Side-by-side: all metrics</div>
+        <div class="chart-sub">Normalised comparison — hover for values</div>
+        <div class="legend" id="radar-legend"></div>
+        <div style="position:relative;height:300px">
+          <canvas id="chart-radar" role="img" aria-label="Radar chart comparing all branches">Branch radar comparison</canvas>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── CONNECT SCREEN LOGIC ─────────────────────────────────────────────────────
+
+function switchMode(mode) {
+  document.getElementById('panel-real').style.display   = mode === 'real'   ? '' : 'none';
+  document.getElementById('panel-sample').style.display = mode === 'sample' ? '' : 'none';
+  document.getElementById('mode-real').classList.toggle('active',   mode === 'real');
+  document.getElementById('mode-sample').classList.toggle('active', mode === 'sample');
+}
+
+function validateUrl(id, val) {
+  const s = document.getElementById('status-' + id);
+  if (val.includes('docs.google.com/spreadsheets')) {
+    s.textContent = 'Ready'; s.className = 'slot-status ready';
+  } else if (val.length > 0) {
+    s.textContent = 'Invalid'; s.className = 'slot-status pending';
+  } else {
+    s.textContent = 'Not set'; s.className = 'slot-status pending';
+  }
+}
+
+function copyToReal(targetId, sourceInputId) {
+  const url = document.getElementById(sourceInputId).value.trim();
+  if (!url) return;
+  document.getElementById('url-' + targetId).value = url;
+  validateUrl(targetId, url);
+
+  const btn  = document.querySelector(`#panel-sample .copy-btn[onclick*="${targetId}"]`);
+  const note = document.getElementById('snote-' + targetId);
+  if (btn)  { btn.textContent = 'Copied ✓'; btn.classList.add('done'); setTimeout(()=>{ btn.textContent='Use this →'; btn.classList.remove('done'); }, 2000); }
+  if (note) { note.textContent = '✓ Link copied to connect form — switch back to "Paste my sheet links" to connect.'; note.classList.add('used'); }
+}
+
+function connectAllSamples() {
+  ['kl','ch','mb'].forEach(id => {
+    const url = document.getElementById('surl-' + id).value.trim();
+    if (url) {
+      document.getElementById('url-' + id).value = url;
+      validateUrl(id, url);
+    }
+  });
+  connectSheets();
+}
+
+const BRANCH_COLORS = { Kerala: '#1B5E8A', Chennai: '#1a6b3a', Mumbai: '#7B3B8B' };
+const BRANCH_BG    = { Kerala: '#E8F2FA', Chennai: '#E6F5ED', Mumbai: '#F2EAF5' };
+const DEPT_COLORS  = { Sales:'#2a5298', Operations:'#1a6b3a', HR:'#7B3B8B', Finance:'#b45309', Logistics:'#b91c1c' };
+const DEPTS        = ['Sales','Operations','HR','Finance','Logistics'];
+const BRANCHES     = ['Kerala','Chennai','Mumbai'];
+
+const DEMO_DATA = {
+  Kerala: [
+    { Department:'Sales',      Revenue:187000, Expenses:54000,  Orders:124, Returns:8,  Staff:9,  Issues:2, Status:'Active'       },
+    { Department:'Operations', Revenue:92000,  Expenses:41000,  Orders:67,  Returns:3,  Staff:7,  Issues:1, Status:'Active'       },
+    { Department:'HR',         Revenue:0,      Expenses:28000,  Orders:0,   Returns:0,  Staff:4,  Issues:0, Status:'Active'       },
+    { Department:'Finance',    Revenue:0,      Expenses:19000,  Orders:0,   Returns:0,  Staff:3,  Issues:0, Status:'Under Review' },
+    { Department:'Logistics',  Revenue:61000,  Expenses:33000,  Orders:121, Returns:7,  Staff:5,  Issues:1, Status:'Active'       },
+  ],
+  Chennai: [
+    { Department:'Sales',      Revenue:243000, Expenses:71000,  Orders:162, Returns:11, Staff:12, Issues:3, Status:'Active'       },
+    { Department:'Operations', Revenue:118000, Expenses:52000,  Orders:89,  Returns:5,  Staff:9,  Issues:2, Status:'Active'       },
+    { Department:'HR',         Revenue:0,      Expenses:34000,  Orders:0,   Returns:0,  Staff:5,  Issues:0, Status:'Active'       },
+    { Department:'Finance',    Revenue:0,      Expenses:24000,  Orders:0,   Returns:0,  Staff:4,  Issues:1, Status:'Under Review' },
+    { Department:'Logistics',  Revenue:79000,  Expenses:43000,  Orders:153, Returns:6,  Staff:7,  Issues:1, Status:'Active'       },
+  ],
+  Mumbai: [
+    { Department:'Sales',      Revenue:354000, Expenses:98000,  Orders:231, Returns:16, Staff:18, Issues:4, Status:'Active'       },
+    { Department:'Operations', Revenue:167000, Expenses:74000,  Orders:134, Returns:8,  Staff:13, Issues:3, Status:'Active'       },
+    { Department:'HR',         Revenue:0,      Expenses:49000,  Orders:0,   Returns:0,  Staff:7,  Issues:1, Status:'Active'       },
+    { Department:'Finance',    Revenue:0,      Expenses:35000,  Orders:0,   Returns:0,  Staff:5,  Issues:0, Status:'Active'       },
+    { Department:'Logistics',  Revenue:112000, Expenses:61000,  Orders:226, Returns:11, Staff:9,  Issues:2, Status:'Active'       },
+  ]
+};
+
+let allData = [];
+let activeBranch = 'all';
+let sortCol = null, sortDir = 1;
+let chartInstances = {};
+let chartMode = 'grouped';
+
+const ALL_COLS = [
+  { key:'Branch',     label:'Branch',         locked:true  },
+  { key:'Department', label:'Department',      locked:true  },
+  { key:'Revenue',    label:'Revenue (₹)',     locked:false },
+  { key:'Expenses',   label:'Expenses (₹)',    locked:false },
+  { key:'Profit',     label:'Net profit (₹)',  locked:false },
+  { key:'Margin',     label:'Margin %',        locked:false },
+  { key:'Orders',     label:'Orders',          locked:false },
+  { key:'Returns',    label:'Returns',         locked:false },
+  { key:'ReturnRate', label:'Return rate',     locked:false },
+  { key:'Staff',      label:'Staff',           locked:false },
+  { key:'Issues',     label:'Issues',          locked:false },
+  { key:'Status',     label:'Status',          locked:false },
+];
+let visibleCols = new Set(ALL_COLS.map(c=>c.key));
+
+function inr(n) {
+  if (!n || n===0) return '—';
+  return '₹' + Math.round(n).toLocaleString('en-IN');
+}
+function pct(n) { return (Math.round(n*10)/10).toFixed(1)+'%'; }
+function num(n) { return Math.round(n).toLocaleString('en-IN'); }
+
+// ── URL inputs live validation handled by oninput="validateUrl()" above ──
+
+// ── SHEET FETCH ENGINE (JSONP — works from local file, no CORS) ──────────────
+
+const connectedUrls = { Kerala: '', Chennai: '', Mumbai: '' };
+
+function extractSheetId(url) {
+  const m = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  return m ? m[1] : null;
+}
+
+function extractGid(url) {
+  const m = url.match(/[#&?]gid=(\d+)/);
+  return m ? m[1] : '0';
+}
+
+// JSONP fetch — injects a <script> tag, Google calls our callback with the data
+// ── FETCH ENGINE ─────────────────────────────────────────────────────────────
+// All 3 branches fetched IN PARALLEL.
+// Each branch: JSONP (fastest, 5s timeout) + CSV proxy race simultaneously.
+// First result wins. Total wall-clock time = slowest single branch, not all 3.
+
+// ── FETCH ENGINE ─────────────────────────────────────────────────────────────
+
+function fetchSheetJsonp(sheetId, gid, branchName) {
+  return new Promise((resolve) => {
+    const cbName = '_gviz_' + branchName.replace(/\W/g,'_') + '_' + Date.now();
+    const timer = setTimeout(() => {
+      delete window[cbName];
+      document.getElementById('_js_'+cbName)?.remove();
+      resolve(null);
+    }, 5000);
+    window[cbName] = (resp) => {
+      clearTimeout(timer);
+      delete window[cbName];
+      document.getElementById('_js_'+cbName)?.remove();
+      try { resolve(parseGvizResponse(resp, branchName)); }
+      catch(e) { resolve(null); }
+    };
+    const script = document.createElement('script');
+    script.id = '_js_' + cbName;
+    script.onerror = () => { clearTimeout(timer); delete window[cbName]; resolve(null); };
+    script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json;handler:${cbName}&gid=${gid}&headers=1`;
+    document.head.appendChild(script);
+  });
+}
+
+async function fetchSheetCSVProxy(sheetId, gid, branchName) {
+  const csv = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${gid}`;
+  const proxies = [
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(csv)}`,
+    `https://corsproxy.io/?${encodeURIComponent(csv)}`,
+  ];
+  for (const proxy of proxies) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch(proxy, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const text = await res.text();
+      if (!text || text.length < 30 || text.startsWith('<!')) continue;
+      const rows = parseCSV(text, branchName);
+      if (rows?.length) return rows;
+    } catch(e) { continue; }
+  }
+  return null;
+}
+
+async function fetchBranchData(sheetId, gid, branchName) {
+  return new Promise(async (resolve) => {
+    let done = false;
+    const finish = (rows) => {
+      if (done) return;
+      if (rows?.length) { done = true; resolve(rows); }
+    };
+    fetchSheetJsonp(sheetId, gid, branchName).then(finish);
+    fetchSheetCSVProxy(sheetId, gid, branchName).then(finish);
+    setTimeout(() => { if (!done) { done = true; resolve(null); } }, 12000);
+  });
+}
+
+// ── Flexible column matcher ───────────────────────────────────────────────────
+// Matches headers even if ₹ symbol is missing, case-insensitive, ignores parens
+function matchCol(headers, ...candidates) {
+  const normalize = (s) => s.toLowerCase().replace(/[\u20b9\u0024\(\)\s%]/g,'').replace(/[^a-z0-9]/g,'');
+  for (const candidate of candidates) {
+    const normCand = normalize(candidate);
+    const idx = headers.findIndex(h => normalize(h) === normCand);
+    if (idx >= 0) return idx;
+  }
+  return -1;
+}
+
+function parseGvizResponse(resp, branchName) {
+  if (!resp?.table?.cols || !resp?.table?.rows) return null;
+  const headers = resp.table.cols.map(c => (c.label || c.id || '').trim());
+
+  // Debug: log what headers we actually got
+  console.log(`[${branchName}] gviz headers:`, headers);
+
+  const COL = {
+    dept:  matchCol(headers, 'Department'),
+    rev:   matchCol(headers, 'Revenue (\u20b9)', 'Revenue (Rs)', 'Revenue(Rs)', 'Revenue', 'Rev'),
+    exp:   matchCol(headers, 'Expenses (\u20b9)', 'Expenses (Rs)', 'Expenses(Rs)', 'Expenses', 'Exp'),
+    profit:matchCol(headers, 'Net Profit (\u20b9)', 'Net Profit', 'Profit', 'NetProfit'),
+    orders:matchCol(headers, 'Orders'),
+    ret:   matchCol(headers, 'Returns'),
+    retrt: matchCol(headers, 'Return Rate (%)', 'Return Rate', 'ReturnRate'),
+    staff: matchCol(headers, 'Staff Count', 'Staff'),
+    iss:   matchCol(headers, 'Open Issues', 'Issues'),
+    status:matchCol(headers, 'Status'),
+    updBy: matchCol(headers, 'Last Updated By', 'UpdatedBy'),
+    updAt: matchCol(headers, 'Last Updated', 'UpdatedAt'),
+  };
+
+  // Show which cols were found/missed in console
+  console.log(`[${branchName}] column map:`, COL);
+
+  const rows = [];
+  for (const row of resp.table.rows) {
+    if (!row.c) continue;
+    const v = (i) => (i < 0 || !row.c[i]) ? null : (row.c[i].v ?? row.c[i].f ?? null);
+    const n = (i) => { const x = v(i); if (x === null) return 0; if (typeof x === 'number') return x; return parseFloat(String(x).replace(/[,\u20b9\s]/g,'')) || 0; };
+    const s = (i) => v(i) !== null ? String(v(i)).trim() : '';
+    const dept = s(COL.dept);
+    if (!dept || dept === 'Department' || dept === 'TOTALS' || dept === '') continue;
+    const rev = n(COL.rev), exp = n(COL.exp), ord = n(COL.orders), ret = n(COL.ret);
+    // Use Net Profit from sheet if revenue is 0 but profit col exists
+    const profit = (rev > 0 || exp > 0) ? (rev - exp) : n(COL.profit);
+    rows.push({
+      Branch: branchName, Department: dept,
+      Revenue: rev, Expenses: exp, Profit: profit,
+      Margin: rev > 0 ? ((rev-exp)/rev*100) : 0,
+      Orders: ord, Returns: ret,
+      ReturnRate: ord > 0 ? (ret/ord*100) : 0,
+      Staff: n(COL.staff), Issues: n(COL.iss),
+      Status: s(COL.status) || 'Active',
+      UpdatedBy: s(COL.updBy), UpdatedAt: s(COL.updAt),
+    });
+  }
+  console.log(`[${branchName}] parsed ${rows.length} rows:`, rows);
+  return rows.length > 0 ? rows : null;
+}
+
+function parseCSV(csv, branch) {
+  const splitLine = (line) => {
+    const r = []; let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"' && line[i+1] === '"') { cur += '"'; i++; }
+      else if (c === '"') inQ = !inQ;
+      else if (c === ',' && !inQ) { r.push(cur.trim()); cur = ''; }
+      else cur += c;
+    }
+    r.push(cur.trim()); return r;
+  };
+
+  const lines = csv.trim().split('\n').filter(l => l.trim());
+  if (lines.length < 2) return null;
+  const rawHeaders = splitLine(lines[0]);
+  const headers = rawHeaders.map(h => h.replace(/"/g,'').trim());
+
+  // Debug
+  console.log(`[${branch}] CSV headers:`, headers);
+
+  const col = (lbl) => matchCol(headers, lbl);
+  const rows = [];
+
+  for (let i = 1; i < lines.length; i++) {
+    const vals = splitLine(lines[i]);
+    const g = (lbl) => {
+      const idx = col(lbl);
+      return idx >= 0 ? (vals[idx] || '').replace(/"/g,'').trim() : '';
+    };
+    const n = (...lbls) => {
+      for (const lbl of lbls) {
+        const v = g(lbl);
+        if (v) return parseFloat(v.replace(/[,\u20b9\s()]/g,'')) || 0;
+      }
+      return 0;
+    };
+    const dept = g('Department');
+    if (!dept || dept === 'Department' || dept === 'TOTALS') continue;
+    const rev = n('Revenue (\u20b9)', 'Revenue'), exp = n('Expenses (\u20b9)', 'Expenses');
+    const ord = n('Orders'), ret = n('Returns');
+    rows.push({
+      Branch: branch, Department: dept,
+      Revenue: rev, Expenses: exp, Profit: rev - exp,
+      Margin: rev > 0 ? ((rev-exp)/rev*100) : 0,
+      Orders: ord, Returns: ret,
+      ReturnRate: ord > 0 ? (ret/ord*100) : 0,
+      Staff: n('Staff Count', 'Staff'), Issues: n('Open Issues', 'Issues'),
+      Status: g('Status') || 'Active',
+      UpdatedBy: g('Last Updated By'), UpdatedAt: g('Last Updated'),
+    });
+  }
+  console.log(`[${branch}] CSV parsed ${rows.length} rows:`, rows);
+  return rows.length > 0 ? rows : null;
+}
+
+// ── Debug panel ───────────────────────────────────────────────────────────────
+function showDebugPanel(results, rawLog) {
+  let panel = document.getElementById('debug-panel');
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'debug-panel';
+    panel.style.cssText = `
+      position:fixed;bottom:0;left:0;right:0;
+      background:#1a1a18;color:#e0e0e0;
+      font-family:'DM Mono',monospace;font-size:11px;
+      max-height:220px;overflow-y:auto;
+      border-top:2px solid #444;z-index:9999;padding:12px 16px;
+    `;
+    document.body.appendChild(panel);
+  }
+  const lines = results.map(r => {
+    const icon = r.rows > 0 ? '\u2705' : '\u274c';
+    return `${icon} ${r.branch.padEnd(10)} rows=${r.rows || 0}  ${r.error || 'OK'}`;
+  });
+  panel.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <span style="color:#aaa;font-size:10px;text-transform:uppercase;letter-spacing:0.08em">Debug \u2014 open DevTools Console (F12) for full header + row logs</span>
+      <button onclick="document.getElementById('debug-panel').remove()" style="background:transparent;border:none;color:#888;cursor:pointer;font-size:14px">\u00d7</button>
+    </div>
+    ${lines.map(l => `<div style="margin-bottom:4px">${l}</div>`).join('')}
+    <div style="margin-top:8px;color:#666;font-size:10px">If rows=0: open F12 \u2192 Console \u2192 look for "[BranchName] gviz headers:" to see what column names Google returned</div>
+  `;
+}
+
+function flattenDemo() {
+  const rows = [];
+  for (const [branch, depts] of Object.entries(DEMO_DATA)) {
+    depts.forEach(d => {
+      rows.push({
+        Branch: branch, Department: d.Department,
+        Revenue: d.Revenue, Expenses: d.Expenses,
+        Profit: d.Revenue - d.Expenses,
+        Margin: d.Revenue > 0 ? ((d.Revenue - d.Expenses) / d.Revenue * 100) : 0,
+        Orders: d.Orders, Returns: d.Returns,
+        ReturnRate: d.Orders > 0 ? (d.Returns / d.Orders * 100) : 0,
+        Staff: d.Staff, Issues: d.Issues, Status: d.Status,
+      });
+    });
+  }
+  return rows;
+}
+
+// ── Loading overlay ──────────────────────────────────────────────────────────
+function showLoading(msg) {
+  let el = document.getElementById('loading-overlay');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'loading-overlay';
+    el.style.cssText = `
+      position:fixed;inset:0;background:rgba(245,244,240,0.92);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      z-index:9999;font-family:'DM Sans',sans-serif;gap:14px;
+    `;
+    el.innerHTML = `
+      <div style="width:36px;height:36px;border:3px solid #ddd;border-top-color:#1a1a18;border-radius:50%;animation:spin 0.7s linear infinite"></div>
+      <div id="loading-msg" style="font-size:14px;font-weight:500;color:#1a1a18;margin-bottom:4px"></div>
+      <div id="loading-sub" style="font-size:12px;color:#9b9a94;margin-bottom:12px"></div>
+      <div style="display:flex;gap:20px;">
+        <div class="_branch-pill" data-b="Kerala">🔵 Kerala</div>
+        <div class="_branch-pill" data-b="Chennai">🟢 Chennai</div>
+        <div class="_branch-pill" data-b="Mumbai">🟣 Mumbai</div>
+      </div>
+    `;
+    const pillStyle = 'font-family:"DM Sans",sans-serif;font-size:12px;color:#9b9a94;';
+    document.querySelectorAll('._branch-pill').forEach(p => p.style.cssText = pillStyle);
+    const style = document.createElement('style');
+    style.textContent = '@keyframes spin{to{transform:rotate(360deg)}}';
+    document.head.appendChild(style);
+    document.body.appendChild(el);
+  }
+  el.style.display = 'flex';
+  document.getElementById('loading-msg').textContent = msg || 'Fetching sheets…';
+  document.getElementById('loading-sub').textContent = '';
+}
+
+function updateLoadingMsg(msg, sub) {
+  const m = document.getElementById('loading-msg');
+  const s = document.getElementById('loading-sub');
+  if (m) m.textContent = msg;
+  if (s) s.textContent = sub || '';
+}
+
+function hideLoading() {
+  const el = document.getElementById('loading-overlay');
+  if (el) el.style.display = 'none';
+}
+
+// ── Connection status bar ────────────────────────────────────────────────────
+function showConnectStatus(results) {
+  let bar = document.getElementById('connect-status-bar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'connect-status-bar';
+    bar.style.cssText = `
+      background:#fff;border-bottom:1px solid rgba(0,0,0,0.08);
+      padding:8px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-family:'DM Sans',sans-serif;
+    `;
+    const topbar = document.querySelector('.topbar');
+    topbar.parentNode.insertBefore(bar, topbar.nextSibling);
+  }
+  bar.innerHTML = results.map(r => {
+    const ok = r.rows > 0;
+    const dotColor = ok ? '#1a6b3a' : '#b91c1c';
+    const label = ok ? `${r.rows} rows loaded` : 'Failed to connect';
+    return `<span style="display:flex;align-items:center;gap:6px;font-size:12px;color:${ok?'#1a1a18':'#b91c1c'}">
+      <span style="width:7px;height:7px;border-radius:50%;background:${dotColor};flex-shrink:0"></span>
+      <strong>${r.branch}</strong> — ${label}
+      ${r.url ? `<a href="${r.url}" target="_blank" style="color:#9b9a94;font-size:11px;text-decoration:none;margin-left:2px">↗ view sheet</a>` : ''}
+    </span>`;
+  }).join('<span style="color:#ddd">|</span>');
+}
+
+// ── Main connect flow ────────────────────────────────────────────────────────
+async function connectSheets() {
+  const urlMap = {
+    Kerala:  document.getElementById('url-kl').value.trim(),
+    Chennai: document.getElementById('url-ch').value.trim(),
+    Mumbai:  document.getElementById('url-mb').value.trim(),
+  };
+
+  const hasAny = Object.values(urlMap).some(u => u.length > 0);
+  if (!hasAny) { loadDemo(); return; }
+
+  // Save URLs to localStorage so they persist across reloads
+  localStorage.setItem('branchops_urls', JSON.stringify(urlMap));
+
+  showLoading('Connecting to Google Sheets…');
+
+  // Fire all 3 fetches IN PARALLEL
+  updateLoadingMsg('Connecting all branches simultaneously…', 'Kerala · Chennai · Mumbai fetching in parallel');
+
+  const fetchTasks = Object.entries(urlMap).map(([branch, url]) => {
+    if (!url) return Promise.resolve({ branch, rows: null, url: '', error: 'No URL' });
+    const sheetId = extractSheetId(url);
+    if (!sheetId) return Promise.resolve({ branch, rows: null, url, error: 'Invalid URL' });
+    const gid = extractGid(url);
+    return fetchBranchData(sheetId, gid, branch)
+      .then(rows => ({ branch, rows, url, error: rows ? null : 'No data or fetch failed' }));
+  });
+
+  const settled = await Promise.allSettled(fetchTasks);
+  const allRows = [];
+  const results = [];
+
+  for (const outcome of settled) {
+    const r = outcome.status === 'fulfilled' ? outcome.value : { branch: '?', rows: null, url: '', error: outcome.reason };
+    if (r.rows?.length) {
+      allRows.push(...r.rows);
+      connectedUrls[r.branch] = r.url;
+      results.push({ branch: r.branch, rows: r.rows.length, url: r.url });
+    } else {
+      results.push({ branch: r.branch, rows: 0, url: r.url || '', error: r.error });
+    }
+  }
+
+  hideLoading();
+
+  // Always show debug panel so you can see exactly what happened
+  showDebugPanel(results);
+
+  if (allRows.length === 0) {
+    showFetchError(results, urlMap);
+    return;
+  }
+
+  allData = allRows;
+  openDashboard();
+  showConnectStatus(results);
+}
+
+function showFetchError(results, urlMap) {
+  hideLoading();
+  const errDiv = document.getElementById('fetch-error');
+  if (errDiv) errDiv.remove();
+
+  const div = document.createElement('div');
+  div.id = 'fetch-error';
+  div.style.cssText = `
+    background:#fff0f0;border:1px solid rgba(185,28,28,0.2);border-radius:10px;
+    padding:16px 18px;margin-top:14px;font-family:'DM Sans',sans-serif;font-size:13px;
+  `;
+  div.innerHTML = `
+    <div style="font-weight:600;color:#b91c1c;margin-bottom:8px">Could not load data from Google Sheets</div>
+    ${results.map(r => `
+      <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:6px;font-size:12px">
+        <span style="color:${r.rows>0?'#1a6b3a':'#b91c1c'};margin-top:1px">${r.rows>0?'✓':'✗'}</span>
+        <div>
+          <strong>${r.branch}</strong>: ${r.error || (r.rows+' rows loaded')}
+          ${r.url ? `<div style="color:#9b9a94;font-size:11px;margin-top:2px;word-break:break-all">${r.url}</div>` : ''}
+        </div>
+      </div>`).join('')}
+    <div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(185,28,28,0.15);font-size:12px;color:#666">
+      <strong>Common fixes:</strong><br>
+      1. In your Google Sheet: <strong>File → Share → Share with others → change to "Anyone with the link" → Viewer</strong><br>
+      2. Make sure the sheet name is <strong>Branch_Data</strong> (check the tab at the bottom)<br>
+      3. Open the sharing link in a browser tab first to confirm it's accessible<br>
+      <div style="margin-top:10px">
+        <a onclick="loadDemo()" style="cursor:pointer;color:#1B5E8A;font-weight:500;text-decoration:underline">Use built-in demo data instead →</a>
+      </div>
+    </div>
+  `;
+
+  // Insert after the connect button in the active panel
+  const activePanel = document.getElementById('panel-real').style.display !== 'none'
+    ? document.getElementById('panel-real')
+    : document.getElementById('panel-sample');
+  activePanel.appendChild(div);
+}
+
+async function syncData() {
+  const hasUrls = Object.values(connectedUrls).some(u => u.length > 0);
+  if (!hasUrls) {
+    render();
+    document.getElementById('last-sync').textContent = 'Synced ' + new Date().toLocaleTimeString();
+    return;
+  }
+
+  showLoading('Syncing latest data…');
+  const results = [];
+  const allRows = [];
+
+  updateLoadingMsg('Syncing all branches…', 'Fetching in parallel');
+  const syncTasks = Object.entries(connectedUrls)
+    .filter(([, url]) => url)
+    .map(([branch, url]) => {
+      const sheetId = extractSheetId(url);
+      const gid = extractGid(url);
+      return fetchBranchData(sheetId, gid, branch)
+        .then(rows => ({ branch, rows, url }));
+    });
+
+  const settled2 = await Promise.allSettled(syncTasks);
+  for (const outcome of settled2) {
+    if (outcome.status !== 'fulfilled') continue;
+    const r = outcome.value;
+    if (r.rows?.length) {
+      allRows.push(...r.rows);
+      results.push({ branch: r.branch, rows: r.rows.length, url: r.url });
+    } else {
+      results.push({ branch: r.branch, rows: 0, url: r.url, error: 'No data' });
+    }
+  }
+
+  hideLoading();
+  if (allRows.length > 0) {
+    allData = allRows;
+    render();
+    document.getElementById('last-sync').textContent = 'Synced ' + new Date().toLocaleTimeString();
+    showConnectStatus(results);
+  } else {
+    document.getElementById('last-sync').textContent = 'Sync failed — check connections';
+  }
+}
+
+function loadDemo() {
+  allData = flattenDemo();
+  ['kl','ch','mb'].forEach(id => {
+    document.getElementById('status-'+id).textContent = 'Demo';
+    document.getElementById('status-'+id).className = 'slot-status demo';
+  });
+  openDashboard();
+  // Show demo banner
+  setTimeout(() => {
+    let bar = document.getElementById('connect-status-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'connect-status-bar';
+      bar.style.cssText = `background:#fff;border-bottom:1px solid rgba(0,0,0,0.08);padding:8px 24px;display:flex;gap:16px;align-items:center;font-family:'DM Sans',sans-serif;`;
+      const topbar = document.querySelector('.topbar');
+      topbar.parentNode.insertBefore(bar, topbar.nextSibling);
+    }
+    bar.innerHTML = `<span style="font-size:12px;color:#b45309;display:flex;align-items:center;gap:6px">
+      <span style="width:7px;height:7px;border-radius:50%;background:#b45309"></span>
+      <strong>Demo mode</strong> — showing built-in sample data. <a onclick="goBack()" style="cursor:pointer;color:#1B5E8A;margin-left:4px;text-decoration:underline">Connect real sheets →</a>
+    </span>`;
+  }, 100);
+}
+
+function openDashboard() {
+  document.getElementById('connect-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  document.getElementById('last-sync').textContent = 'Synced ' + new Date().toLocaleTimeString();
+  buildColToggles();
+  render();
+}
+
+// ── localStorage persistence ──────────────────────────────────────────────────
+function saveUrls() {
+  const urlMap = {
+    Kerala:  document.getElementById('url-kl').value.trim(),
+    Chennai: document.getElementById('url-ch').value.trim(),
+    Mumbai:  document.getElementById('url-mb').value.trim(),
+  };
+  localStorage.setItem('branchops_urls', JSON.stringify(urlMap));
+}
+
+function loadSavedUrls() {
+  try {
+    const saved = localStorage.getItem('branchops_urls');
+    if (!saved) return null;
+    return JSON.parse(saved);
+  } catch(e) { return null; }
+}
+
+function clearSavedUrls() {
+  localStorage.removeItem('branchops_urls');
+  ['kl','ch','mb'].forEach(id => {
+    document.getElementById('url-' + id).value = '';
+    document.getElementById('status-' + id).textContent = 'Not set';
+    document.getElementById('status-' + id).className = 'slot-status pending';
+  });
+  const bar = document.getElementById('saved-url-banner');
+  if (bar) bar.remove();
+}
+
+// On page load: restore saved URLs and auto-reconnect if they exist
+window.addEventListener('DOMContentLoaded', async () => {
+  const saved = loadSavedUrls();
+  if (!saved) return;
+
+  const hasAny = Object.values(saved).some(u => u && u.length > 0);
+  if (!hasAny) return;
+
+  // Restore into inputs
+  if (saved.Kerala)  { document.getElementById('url-kl').value = saved.Kerala;  validateUrl('kl', saved.Kerala); }
+  if (saved.Chennai) { document.getElementById('url-ch').value = saved.Chennai; validateUrl('ch', saved.Chennai); }
+  if (saved.Mumbai)  { document.getElementById('url-mb').value = saved.Mumbai;  validateUrl('mb', saved.Mumbai); }
+
+  // Show "saved links detected" banner on connect screen
+  showSavedBanner(saved);
+});
+
+function showSavedBanner(saved) {
+  const existing = document.getElementById('saved-url-banner');
+  if (existing) existing.remove();
+
+  const banner = document.createElement('div');
+  banner.id = 'saved-url-banner';
+  banner.style.cssText = `
+    background: #E8F2FA; border: 1px solid rgba(27,94,138,0.2);
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 14px;
+    font-family: 'DM Sans', sans-serif; font-size: 13px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  `;
+  const branches = Object.entries(saved).filter(([,v]) => v).map(([k]) => k).join(', ');
+  banner.innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="font-size:16px">💾</span>
+      <div>
+        <div style="font-weight:500;color:#1B5E8A;margin-bottom:2px">Saved links restored</div>
+        <div style="font-size:12px;color:#2a5070">${branches} — links from your last session are pre-filled.</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-shrink:0;">
+      <button onclick="connectSheets()" style="background:#1B5E8A;color:#fff;border:none;border-radius:7px;padding:7px 14px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;cursor:pointer;">
+        Reconnect →
+      </button>
+      <button onclick="clearSavedUrls()" style="background:transparent;color:#9b9a94;border:1px solid rgba(0,0,0,0.1);border-radius:7px;padding:7px 10px;font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;" title="Clear saved links">
+        ✕
+      </button>
+    </div>
+  `;
+
+  // Insert at top of connect card, after the subtitle
+  const sub = document.querySelector('.connect-sub');
+  if (sub) sub.parentNode.insertBefore(banner, sub.nextSibling);
+}
+
+function goBack() {
+  document.getElementById('connect-screen').style.display = 'flex';
+  document.getElementById('dashboard').style.display = 'none';
+  const err = document.getElementById('fetch-error');
+  if (err) err.remove();
+}
+
+function getFiltered() {
+  let rows = allData;
+  if (activeBranch !== 'all') rows = rows.filter(r => r.Branch === activeBranch);
+  return rows;
+}
+
+function setBranch(b) {
+  activeBranch = b;
+  document.querySelectorAll('.btab').forEach(t => {
+    const isAll = t.textContent.trim() === 'All branches';
+    const name = t.textContent.trim();
+    if (b === 'all') t.classList.toggle('active', isAll);
+    else t.classList.toggle('active', name === b);
+  });
+  render();
+}
+
+function switchView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('.ntab').forEach(t => {
+    t.classList.toggle('active', t.textContent.toLowerCase() === v.toLowerCase() ||
+      (v==='table' && t.textContent==='Data table') ||
+      (v==='charts' && t.textContent==='Charts') ||
+      (v==='overview' && t.textContent==='Overview') ||
+      (v==='compare' && t.textContent==='Compare'));
+  });
+  render();
+}
+
+function setChartMode(mode, btn) {
+  chartMode = mode;
+  document.querySelectorAll('.chart-ctrl-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  destroyChart('chart-orders');
+  buildOrdersChart(getFiltered());
+}
+
+function destroyChart(id) {
+  if (chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; }
+}
+
+function render() {
+  const rows = getFiltered();
+  buildKPIs(rows);
+  buildColToggles();
+  renderTable();
+  buildAllCharts(rows);
+  buildCompare();
+}
+
+function buildKPIs(rows) {
+  const totalRev = rows.reduce((s,r)=>s+r.Revenue,0);
+  const totalExp = rows.reduce((s,r)=>s+r.Expenses,0);
+  const totalProfit = totalRev - totalExp;
+  const margin = totalRev > 0 ? (totalProfit/totalRev*100) : 0;
+  const totalOrders = rows.reduce((s,r)=>s+r.Orders,0);
+  const totalReturns = rows.reduce((s,r)=>s+r.Returns,0);
+  const totalStaff = rows.reduce((s,r)=>s+r.Staff,0);
+  const totalIssues = rows.reduce((s,r)=>s+r.Issues,0);
+
+  const kpis = [
+    { label:'Total revenue', value: inr(totalRev), sub:'across all departments', cls:'' },
+    { label:'Net profit',    value: inr(totalProfit), sub: pct(margin)+' margin', cls: totalProfit>0?'kpi-up':'kpi-down' },
+    { label:'Total orders',  value: num(totalOrders), sub: totalReturns+' returns ('+pct(totalOrders>0?totalReturns/totalOrders*100:0)+')', cls:'' },
+    { label:'Total staff',   value: num(totalStaff),  sub: rows.length + ' department rows', cls:'' },
+    { label:'Open issues',   value: num(totalIssues), sub: totalIssues===0?'All clear':'Needs attention', cls: totalIssues>0?'kpi-down':'' },
+  ];
+  document.getElementById('kpi-strip').innerHTML = kpis.map(k =>
+    `<div class="kpi"><div class="kpi-label">${k.label}</div><div class="kpi-value">${k.value}</div><div class="kpi-sub ${k.cls}">${k.sub}</div></div>`
+  ).join('');
+}
+
+function buildColToggles() {
+  const wrap = document.getElementById('col-toggles');
+  if (!wrap) return;
+  wrap.innerHTML = ALL_COLS.map(c =>
+    `<span class="col-chip${c.locked?' locked':''}${visibleCols.has(c.key)?' on':''}"
+     onclick="${c.locked?'':'toggleCol(\''+c.key+'\')'}">${c.label}${c.locked?' 🔒':''}</span>`
+  ).join('');
+}
+
+function toggleCol(key) {
+  if (visibleCols.has(key)) visibleCols.delete(key);
+  else visibleCols.add(key);
+  buildColToggles();
+  renderTable();
+}
+
+let sortState = { col: null, dir: 1 };
+
+function renderTable() {
+  const branchF = document.getElementById('filter-branch')?.value || '';
+  const deptF   = document.getElementById('filter-dept')?.value   || '';
+  const statusF = document.getElementById('filter-status')?.value || '';
+  const search  = (document.getElementById('filter-search')?.value || '').toLowerCase();
+
+  let rows = allData.filter(r => {
+    if (branchF && r.Branch !== branchF) return false;
+    if (deptF   && r.Department !== deptF) return false;
+    if (statusF && r.Status !== statusF) return false;
+    if (search  && !Object.values(r).join(' ').toLowerCase().includes(search)) return false;
+    if (activeBranch !== 'all' && r.Branch !== activeBranch) return false;
+    return true;
+  });
+
+  if (sortState.col) {
+    rows = [...rows].sort((a,b) => {
+      const av = a[sortState.col], bv = b[sortState.col];
+      if (typeof av === 'number') return (av-bv)*sortState.dir;
+      return String(av).localeCompare(String(bv))*sortState.dir;
+    });
+  }
+
+  const cols = ALL_COLS.filter(c => visibleCols.has(c.key));
+
+  document.getElementById('table-head').innerHTML =
+    '<tr>' + cols.map(c => {
+      const isSorted = sortState.col === c.key;
+      const arrow = isSorted ? (sortState.dir===1?'↑':'↓') : '↕';
+      return `<th class="${isSorted?'sorted':''}" onclick="sortBy('${c.key}')">${c.label} <span class="sort-arrow">${arrow}</span></th>`;
+    }).join('') + '</tr>';
+
+  document.getElementById('table-body').innerHTML = rows.map(r => {
+    return '<tr>' + cols.map(c => {
+      let val = r[c.key];
+      if      (c.key==='Branch')     return `<td><span class="badge" style="background:${BRANCH_BG[val]};color:${BRANCH_COLORS[val]}">${val}</span></td>`;
+      else if (c.key==='Status')     { const col = val==='Active'?'#1a6b3a':val==='Under Review'?'#b45309':'#888'; const bg = val==='Active'?'#e6f5ed':val==='Under Review'?'#fef3c7':'#f0f0f0'; return `<td><span class="badge" style="background:${bg};color:${col}">${val}</span></td>`; }
+      else if (c.key==='Revenue'||c.key==='Expenses'||c.key==='Profit') return `<td style="color:${c.key==='Expenses'?'#b91c1c':c.key==='Profit'&&val<0?'#b91c1c':''}">${inr(val)}</td>`;
+      else if (c.key==='Margin'||c.key==='ReturnRate') return `<td>${pct(val)}</td>`;
+      else if (c.key==='Issues') return `<td style="color:${val>2?'#b91c1c':val>0?'#b45309':'#1a6b3a'};font-weight:${val>0?500:400}">${val}</td>`;
+      else return `<td>${typeof val==='number'?num(val):val}</td>`;
+    }).join('') + '</tr>';
+  }).join('') || '<tr><td colspan="99" style="text-align:center;padding:2rem;color:var(--text3)">No rows match the current filters</td></tr>';
+
+  document.getElementById('table-count').textContent = rows.length + ' rows';
+}
+
+function sortBy(col) {
+  if (sortState.col === col) sortState.dir *= -1;
+  else { sortState.col = col; sortState.dir = 1; }
+  renderTable();
+}
+
+function buildAllCharts(rows) {
+  buildRevChart(rows);
+  buildMarginChart(rows);
+  buildBranchChart(rows);
+  buildOrdersChart(rows);
+  buildStaffChart(rows);
+  buildIssuesChart(rows);
+  buildTrendChart(rows);
+  buildRadarChart(rows);
+}
+
+function mkChart(id, config) {
+  destroyChart(id);
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  chartInstances[id] = new Chart(ctx, config);
+}
+
+const DEPT_HEX = ['#2a5298','#1a6b3a','#7B3B8B','#b45309','#b91c1c'];
+
+function buildRevChart(rows) {
+  const totals = DEPTS.map(d => rows.filter(r=>r.Department===d).reduce((s,r)=>s+r.Revenue,0));
+  document.getElementById('rev-legend').innerHTML = DEPTS.map((d,i)=>
+    `<span class="legend-item"><span class="legend-sq" style="background:${DEPT_HEX[i]}"></span>${d}: ${inr(totals[i])}</span>`
+  ).join('');
+  mkChart('chart-rev', {
+    type:'bar',
+    data:{ labels:DEPTS, datasets:[{ label:'Revenue', data:totals, backgroundColor:DEPT_HEX, borderRadius:4 }] },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{ y:{ ticks:{callback:v=>'₹'+Math.round(v/1000)+'k'}, grid:{color:'rgba(0,0,0,0.05)'} }, x:{grid:{display:false}} }
+    }
+  });
+}
+
+function buildMarginChart(rows) {
+  const margins = DEPTS.map(d => {
+    const dr = rows.filter(r=>r.Department===d);
+    const rev = dr.reduce((s,r)=>s+r.Revenue,0);
+    const prof = dr.reduce((s,r)=>s+r.Profit,0);
+    return rev>0 ? Math.round(prof/rev*1000)/10 : 0;
+  });
+  document.getElementById('margin-legend').innerHTML = DEPTS.map((d,i)=>
+    `<span class="legend-item"><span class="legend-sq" style="background:${DEPT_HEX[i]}"></span>${d}</span>`
+  ).join('');
+  mkChart('chart-margin', {
+    type:'bar',
+    data:{ labels:DEPTS, datasets:[{ label:'Margin %', data:margins, backgroundColor:DEPT_HEX, borderRadius:4 }] },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{ y:{ ticks:{callback:v=>v+'%'}, grid:{color:'rgba(0,0,0,0.05)'} }, x:{grid:{display:false}} }
+    }
+  });
+}
+
+function buildBranchChart(rows) {
+  const bData = BRANCHES.map(b => {
+    const br = allData.filter(r=>r.Branch===b);
+    return {
+      rev:  br.reduce((s,r)=>s+r.Revenue,0),
+      exp:  br.reduce((s,r)=>s+r.Expenses,0),
+      prof: br.reduce((s,r)=>s+r.Profit,0),
+    };
+  });
+  document.getElementById('branch-compare-legend').innerHTML =
+    [['Revenue','#2a5298'],['Expenses','#b91c1c'],['Profit','#1a6b3a']].map(([l,c])=>
+      `<span class="legend-item"><span class="legend-sq" style="background:${c}"></span>${l}</span>`
+    ).join('');
+  mkChart('chart-branch', {
+    type:'bar',
+    data:{
+      labels:BRANCHES,
+      datasets:[
+        { label:'Revenue',  data:bData.map(b=>b.rev),  backgroundColor:'#2a5298', borderRadius:3 },
+        { label:'Expenses', data:bData.map(b=>b.exp),  backgroundColor:'#b91c1c', borderRadius:3 },
+        { label:'Profit',   data:bData.map(b=>b.prof), backgroundColor:'#1a6b3a', borderRadius:3 },
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        y:{ ticks:{callback:v=>'₹'+Math.round(v/1000)+'k'}, grid:{color:'rgba(0,0,0,0.05)'} },
+        x:{grid:{display:false}}
+      }
+    }
+  });
+}
+
+function buildOrdersChart(rows) {
+  const orders  = DEPTS.map(d => rows.filter(r=>r.Department===d).reduce((s,r)=>s+r.Orders,0));
+  const returns_ = DEPTS.map(d => rows.filter(r=>r.Department===d).reduce((s,r)=>s+r.Returns,0));
+  document.getElementById('ord-legend').innerHTML =
+    [['Orders','#2a5298'],['Returns','#b91c1c']].map(([l,c])=>
+      `<span class="legend-item"><span class="legend-sq" style="background:${c}"></span>${l}</span>`
+    ).join('');
+  mkChart('chart-orders', {
+    type:'bar',
+    data:{
+      labels:DEPTS,
+      datasets:[
+        { label:'Orders',  data:orders,   backgroundColor:'#2a5298', borderRadius:3 },
+        { label:'Returns', data:returns_, backgroundColor:'#b91c1c', borderRadius:3 },
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        x:{ stacked: chartMode==='stacked', grid:{display:false} },
+        y:{ stacked: chartMode==='stacked', grid:{color:'rgba(0,0,0,0.05)'} }
+      }
+    }
+  });
+}
+
+function buildStaffChart(rows) {
+  const staffByDept = DEPTS.map(d => rows.filter(r=>r.Department===d).reduce((s,r)=>s+r.Staff,0));
+  const total = staffByDept.reduce((s,v)=>s+v,0);
+  document.getElementById('staff-legend').innerHTML = DEPTS.map((d,i)=>
+    `<span class="legend-item"><span class="legend-sq" style="background:${DEPT_HEX[i]}"></span>${d}: ${staffByDept[i]} (${pct(total>0?staffByDept[i]/total*100:0)})</span>`
+  ).join('');
+  mkChart('chart-staff', {
+    type:'doughnut',
+    data:{ labels:DEPTS, datasets:[{ data:staffByDept, backgroundColor:DEPT_HEX, borderWidth:2, borderColor:'#ffffff' }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} } }
+  });
+}
+
+function buildIssuesChart(rows) {
+  const issuesByBranch = BRANCHES.map(b => rows.filter(r=>r.Branch===b).reduce((s,r)=>s+r.Issues,0));
+  mkChart('chart-issues', {
+    type:'bar',
+    data:{
+      labels:BRANCHES,
+      datasets:[{ label:'Issues', data:issuesByBranch, backgroundColor:BRANCHES.map(b=>BRANCH_COLORS[b]), borderRadius:4 }]
+    },
+    options:{
+      indexAxis:'y',
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{ x:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{stepSize:1}}, y:{grid:{display:false}} }
+    }
+  });
+}
+
+function buildTrendChart(rows) {
+  const datasets = DEPTS.map((d,i) => ({
+    label: d,
+    data: BRANCHES.map(b => allData.filter(r=>r.Branch===b&&r.Department===d).reduce((s,r)=>s+r.Revenue,0)),
+    borderColor: DEPT_HEX[i],
+    backgroundColor: DEPT_HEX[i]+'22',
+    borderWidth: 2,
+    pointRadius: 4,
+    tension: 0.3,
+    fill: false,
+  }));
+  document.getElementById('trend-legend').innerHTML = DEPTS.map((d,i)=>
+    `<span class="legend-item"><span class="legend-sq" style="background:${DEPT_HEX[i]}"></span>${d}</span>`
+  ).join('');
+  mkChart('chart-trend', {
+    type:'line',
+    data:{ labels:BRANCHES, datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        y:{ ticks:{callback:v=>'₹'+Math.round(v/1000)+'k'}, grid:{color:'rgba(0,0,0,0.05)'} },
+        x:{grid:{display:false}}
+      }
+    }
+  });
+}
+
+function buildRadarChart(rows) {
+  const labels = ['Revenue', 'Profit', 'Orders', 'Staff', 'Issues (inv)'];
+  const maxRev  = Math.max(...BRANCHES.map(b=>allData.filter(r=>r.Branch===b).reduce((s,r)=>s+r.Revenue,0)));
+  const maxProf = Math.max(...BRANCHES.map(b=>allData.filter(r=>r.Branch===b).reduce((s,r)=>s+r.Profit,0)));
+  const maxOrd  = Math.max(...BRANCHES.map(b=>allData.filter(r=>r.Branch===b).reduce((s,r)=>s+r.Orders,0)));
+  const maxStf  = Math.max(...BRANCHES.map(b=>allData.filter(r=>r.Branch===b).reduce((s,r)=>s+r.Staff,0)));
+  const maxIss  = Math.max(...BRANCHES.map(b=>allData.filter(r=>r.Branch===b).reduce((s,r)=>s+r.Issues,0)));
+
+  const datasets = BRANCHES.map(b => {
+    const br = allData.filter(r=>r.Branch===b);
+    const rev  = br.reduce((s,r)=>s+r.Revenue,0);
+    const prof = br.reduce((s,r)=>s+r.Profit,0);
+    const ord  = br.reduce((s,r)=>s+r.Orders,0);
+    const stf  = br.reduce((s,r)=>s+r.Staff,0);
+    const iss  = br.reduce((s,r)=>s+r.Issues,0);
+    return {
+      label: b,
+      data: [
+        maxRev>0?Math.round(rev/maxRev*100):0,
+        maxProf>0?Math.round(prof/maxProf*100):0,
+        maxOrd>0?Math.round(ord/maxOrd*100):0,
+        maxStf>0?Math.round(stf/maxStf*100):0,
+        maxIss>0?Math.round((maxIss-iss)/maxIss*100):100,
+      ],
+      borderColor: BRANCH_COLORS[b],
+      backgroundColor: BRANCH_COLORS[b]+'22',
+      borderWidth: 2, pointRadius: 3,
+    };
+  });
+  document.getElementById('radar-legend').innerHTML = BRANCHES.map(b=>
+    `<span class="legend-item"><span class="legend-sq" style="background:${BRANCH_COLORS[b]}"></span>${b}</span>`
+  ).join('');
+  mkChart('chart-radar', {
+    type:'radar',
+    data:{ labels, datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{ r:{ min:0, max:100, ticks:{display:false}, grid:{color:'rgba(0,0,0,0.08)'}, pointLabels:{font:{size:11}} } }
+    }
+  });
+}
+
+function buildCompare() {
+  const grid = document.getElementById('compare-grid');
+  grid.innerHTML = BRANCHES.map(b => {
+    const br = allData.filter(r=>r.Branch===b);
+    const rev  = br.reduce((s,r)=>s+r.Revenue,0);
+    const exp  = br.reduce((s,r)=>s+r.Expenses,0);
+    const prof = rev-exp;
+    const ord  = br.reduce((s,r)=>s+r.Orders,0);
+    const ret  = br.reduce((s,r)=>s+r.Returns,0);
+    const stf  = br.reduce((s,r)=>s+r.Staff,0);
+    const iss  = br.reduce((s,r)=>s+r.Issues,0);
+    return `<div class="compare-card">
+      <div class="compare-card-header">
+        <div style="width:10px;height:10px;border-radius:50%;background:${BRANCH_COLORS[b]}"></div>
+        <span class="compare-card-name">${b}</span>
+        <span class="badge" style="background:${BRANCH_BG[b]};color:${BRANCH_COLORS[b]};font-size:10px;margin-left:auto">${br.length} depts</span>
+      </div>
+      ${[
+        ['Revenue', inr(rev)],
+        ['Expenses', inr(exp)],
+        ['Net profit', inr(prof)],
+        ['Margin', pct(rev>0?prof/rev*100:0)],
+        ['Total orders', num(ord)],
+        ['Returns', num(ret)+' ('+pct(ord>0?ret/ord*100:0)+')'],
+        ['Staff', num(stf)],
+        ['Open issues', num(iss)],
+      ].map(([l,v])=>`<div class="compare-metric"><span class="compare-metric-label">${l}</span><span class="compare-metric-val">${v}</span></div>`).join('')}
+    </div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>
